@@ -13,3 +13,6 @@ export const CLIENT_IP_HEADER = "x-launchpad-client-ip";
 
 // Public, so sessions signed with it prove nothing: production refuses to start without BETTER_AUTH_SECRET.
 export const DEV_SECRET = "dev-only-secret-never-used-in-production";
+
+// A new user's name from Google is cut to this many characters.
+export const USER_NAME_MAX = 100;

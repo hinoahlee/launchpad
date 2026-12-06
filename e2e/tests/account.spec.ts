@@ -1,6 +1,11 @@
 import { ageSessions, userExists } from "#support/database.ts";
 import { expect, test } from "#support/fixtures.ts";
-import { clientIp, newEmail, signInWithCode } from "#support/sign-in.ts";
+import { seedSignIn } from "#support/seed.ts";
+import { clientHeaders, newEmail, signInWithCode } from "#support/sign-in.ts";
+
+// A second browser (its own cookies and client IP) on another device: "the phone".
+const ANDROID_FIREFOX =
+	"Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Firefox/130.0";
 
 test("/account sends visitors to sign in, then back to /account", async ({
 	page,
@@ -17,22 +22,14 @@ test("/account sends visitors to sign in, then back to /account", async ({
 });
 
 test("signing out another device from /account", async ({ page, browser }) => {
-	const email = newEmail();
-	await page.goto("/sign-in?redirect=/account");
-	await signInWithCode(page, email);
+	const { email } = await seedSignIn(page);
+	await page.goto("/account");
 	await expect(page.getByText("This device")).toBeVisible();
 
-	// A second browser (its own cookies and IP) signs in to the same account: "the phone".
-	const phone = await browser.newContext({
-		extraHTTPHeaders: { "x-forwarded-for": clientIp() },
-		userAgent:
-			"Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Firefox/130.0",
-	});
+	// The phone signs in to the same account.
+	const phone = await browser.newContext({ userAgent: ANDROID_FIREFOX });
 	try {
-		const phonePage = await phone.newPage();
-		await phonePage.goto("/sign-in");
-		await signInWithCode(phonePage, email);
-		await expect(phonePage).toHaveURL("/");
+		await seedSignIn(await phone.newPage(), email);
 
 		// It shows up on the first device's list, and gets signed out from there.
 		await page.reload();
@@ -43,7 +40,9 @@ test("signing out another device from /account", async ({ page, browser }) => {
 		await expect(row).toBeHidden();
 
 		// The phone's session is gone: the API no longer knows it.
-		const res = await phone.request.get("/api/account/sessions");
+		const res = await phone.request.get("/api/account/sessions", {
+			headers: clientHeaders(phone),
+		});
 		expect(res.status()).toBe(401);
 	} finally {
 		await phone.close();
@@ -55,25 +54,15 @@ test("after signing out from the menu, the next user sees only their own devices
 	page,
 	browser,
 }) => {
-	const first = newEmail();
-	await page.goto("/sign-in?redirect=/account");
-	await signInWithCode(page, first);
-	await expect(page).toHaveURL("/account");
+	const { email } = await seedSignIn(page);
 	// Their second device, so their device list differs from the next user's.
-	const phone = await browser.newContext({
-		extraHTTPHeaders: { "x-forwarded-for": clientIp() },
-		userAgent:
-			"Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Firefox/130.0",
-	});
+	const phone = await browser.newContext({ userAgent: ANDROID_FIREFOX });
 	try {
-		const phonePage = await phone.newPage();
-		await phonePage.goto("/sign-in");
-		await signInWithCode(phonePage, first);
-		await expect(phonePage).toHaveURL("/");
+		await seedSignIn(await phone.newPage(), email);
 	} finally {
 		await phone.close();
 	}
-	await page.reload();
+	await page.goto("/account");
 	await expect(page.getByText("Firefox on Android")).toBeVisible();
 
 	await page.getByRole("button", { name: "Account", exact: true }).click();
@@ -87,9 +76,8 @@ test("after signing out from the menu, the next user sees only their own devices
 });
 
 test("Sign out on /account signs this device out", async ({ page }) => {
-	await page.goto("/sign-in?redirect=/account");
-	await signInWithCode(page, newEmail());
-	await expect(page).toHaveURL("/account");
+	await seedSignIn(page);
+	await page.goto("/account");
 
 	await page.getByRole("button", { name: "Sign out" }).click();
 	await expect(page).toHaveURL("/");
@@ -97,10 +85,8 @@ test("Sign out on /account signs this device out", async ({ page }) => {
 });
 
 test("deleting the account signs out and removes it", async ({ page }) => {
-	const email = newEmail();
-	await page.goto("/sign-in?redirect=/account");
-	await signInWithCode(page, email);
-	await expect(page).toHaveURL("/account");
+	const { email } = await seedSignIn(page);
+	await page.goto("/account");
 
 	await page.getByRole("button", { name: "Delete account" }).click();
 	const dialog = page.getByRole("alertdialog");
@@ -119,11 +105,9 @@ test.describe("with an old sign-in", () => {
 	test("deleting after an old sign-in asks to sign in again first", async ({
 		page,
 	}) => {
-		const email = newEmail();
-		await page.goto("/sign-in?redirect=/account");
-		await signInWithCode(page, email);
-		await expect(page).toHaveURL("/account");
+		const { email } = await seedSignIn(page);
 		await ageSessions(email, 60);
+		await page.goto("/account");
 
 		await page.getByRole("button", { name: "Delete account" }).click();
 		const dialog = page.getByRole("alertdialog");

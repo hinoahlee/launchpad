@@ -99,6 +99,7 @@
 				"apps/api/src/config/load.ts",
 				"apps/web/vite.config.ts",
 				"e2e/playwright.config.ts",
+				"e2e/support/database.ts",
 				"packages/db/drizzle.config.ts",
 				"packages/db/src/testing/database.ts"
 			],

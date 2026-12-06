@@ -21,6 +21,7 @@ import {
 	RECENT_SIGN_IN_MINUTES,
 	SIGN_IN_CODE_ATTEMPTS,
 } from "./constants.ts";
+import { newUserFields } from "./new-user.ts";
 import {
 	deleteUserOrganization,
 	initialOrganizationId,
@@ -64,6 +65,9 @@ export function createAuth(
 			"/email-otp/reset-password",
 			"/email-otp/verify-email",
 			"/email-otp/check-verification-otp",
+			// Lets any signed-in user set their name and image to anything, including an image URL other people's
+			// browsers would load. Nothing in the app uses it; add a validated route of your own to edit a profile.
+			"/update-user",
 		],
 		secret: config.BETTER_AUTH_SECRET ?? DEV_SECRET,
 		trustedOrigins: [origin],
@@ -171,6 +175,13 @@ export function createAuth(
 			}),
 		],
 		databaseHooks: {
+			user: {
+				create: {
+					before: async (user, context) => ({
+						data: { ...user, ...newUserFields(user, context?.path) },
+					}),
+				},
+			},
 			session: {
 				create: {
 					// Every session starts in the user's organization, created on their first sign-in.

@@ -91,7 +91,7 @@ export function FilesCard({ organizationId }: { organizationId: string }) {
 						<Upload /> {upload.isPending ? "Uploading…" : "Upload a file"}
 					</Button>
 					{upload.isError && (
-						<p className="pt-2 text-sm text-destructive">
+						<p role="alert" className="pt-2 text-sm text-destructive">
 							{uploadErrorMessage(upload.error)}
 						</p>
 					)}
@@ -101,7 +101,7 @@ export function FilesCard({ organizationId }: { organizationId: string }) {
 					<p className="text-sm text-muted-foreground">Loading…</p>
 				)}
 				{files.isError && (
-					<p className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-destructive">
 						We couldn't load your files. Refresh to try again.
 					</p>
 				)}
@@ -125,7 +125,7 @@ export function FilesCard({ organizationId }: { organizationId: string }) {
 					</ul>
 				)}
 				{(download.isError || remove.isError) && (
-					<p className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-destructive">
 						Something went wrong. Please try again.
 					</p>
 				)}

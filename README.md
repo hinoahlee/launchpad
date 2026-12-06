@@ -26,7 +26,7 @@ Windows not Corepack, whose launcher hangs `turbo` on Ctrl+C), and Docker.
 ```bash
 pnpm install
 cp apps/api/.env.example apps/api/.env   # PowerShell: Copy-Item apps/api/.env.example apps/api/.env
-pnpm db:up        # Postgres 17 in Docker on localhost:5433
+pnpm db:up        # Docker: Postgres 17 on localhost:5433, a file bucket on :9000 (console :9001)
 pnpm db:migrate   # create the tables (again whenever a migration arrives)
 pnpm dev          # http://localhost:5173 (web; /api proxied to :3000) + the worker
 ```
@@ -34,6 +34,9 @@ pnpm dev          # http://localhost:5173 (web; /api proxied to :3000) + the wor
 Sign in at <http://localhost:5173/sign-in> with any email: without an email provider, the worker prints the code in
 the `pnpm dev` terminal. Before a PR: `pnpm verify`, plus `pnpm e2e` for UI or API changes (first time:
 `pnpm --filter @launchpad/e2e exec playwright install chromium`).
+
+File uploads work locally: `.env.example`'s S3 values point at the bucket `pnpm db:up` starts (RustFS, with CORS for
+:5173). An `apps/api/.env` copied before that has empty S3 values; copy them from `.env.example`.
 
 Integrations (Resend, Google, S3, Stripe, Sentry) stay off until their variables are set in `apps/api/.env`.
 **`apps/api/.env.example` documents every variable**: what it does, when it's needed, and local notes. Use
@@ -90,7 +93,7 @@ Set each in the platform (Render dashboard), on the services `.env.example` name
 - **Email (Resend)**: verify a sending domain (a subdomain keeps its reputation apart), a "Sending access" key for
   it. Webhook `https://<domain>/api/webhooks/resend` with `email.bounced` and `email.complained`.
 - **Google sign-in**: a Web OAuth client with redirect URI `https://<domain>/api/auth/callback/google`.
-- **Files (any S3-compatible bucket)**: a private bucket and a key limited to it. Its CORS must allow the app's origin:
+- **Files (any S3-compatible bucket)**: locally, `pnpm db:up` provides one. In production: a private bucket and a key limited to it. Its CORS must allow the app's origin:
   `[{"AllowedOrigins":["https://<domain>"],"AllowedMethods":["PUT","GET"],"AllowedHeaders":["Content-Type"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3600}]`.
   Upload failing? A CSP error in the browser console means `S3_ENDPOINT` is wrong; a CORS error means the origin
   doesn't match exactly.

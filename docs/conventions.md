@@ -15,8 +15,9 @@ How code is written here. The layout and features are in [architecture.md](archi
 6. **Comments only for what the code can't say**: a non-obvious reason, a trap, or a deliberate choice that looks
    like a bug. No history, no restating the code.
 7. **Keep files small and in their place** (below): split by responsibility.
-8. **UI components come from the shadcn CLI**, never by hand: `pnpm --filter @launchpad/web exec shadcn add <name>`.
-   The CSP allows no inline scripts or styles.
+8. **UI components come from the shadcn CLI**, never by hand: `pnpm --filter @launchpad/web ui:add <name>`. Not
+   `shadcn add` or `pnpm dlx shadcn`: they can't resolve the `#components/ui` alias and write the file to the
+   repository root. The CSP allows no inline scripts or styles.
 9. Discuss before adding a dependency, a service or a new pattern. Pin exact versions in `pnpm-workspace.yaml`'s
    `catalog:` (packages use `"catalog:"`); pick releases at least two weeks old.
 
@@ -44,8 +45,15 @@ A file's path should tell you what's in it. Names are kebab-case; these names al
 - **Imports**: relative inside a module, `#` alias across modules; only `app.ts` and web `routes/` import features
   (`scripts/check-imports.ts` defines modules and says how to fix a violation).
 - **Tests** sit next to the file: `foo.ts` → `foo.test.ts`; a feature's HTTP tests may be split by topic
-  (`features/auth/bearer.test.ts`). Most are integration tests through `app.inject()` against a real database; unit
-  tests for pure logic; e2e only for journeys only a browser proves.
+  (`features/auth/bearer.test.ts`). Pick the cheapest level that proves it:
+  - API: integration tests through `app.inject()` against a real database (most of the suite).
+  - Web components: `x.tsx` → `x.test.tsx`, rendered with Testing Library in happy-dom, the API faked per test
+    (`renderInApp` and `fakeApi` in `apps/web/src/testing/`): validation, disabled states, what's sent, the message
+    for each refusal or failure. Query by role, label and text, as a person would.
+  - Pure logic, in either app: unit tests (`apps/web`'s `.test.ts` run in Node: formatting, parsing, URL checks).
+  - E2e only for what a real browser and server prove: one journey per feature with the real API, layout,
+    navigation across pages. A rule with many cases (every hostile `?redirect=`, every refusal) gets its cases in a
+    unit or component test, and one or two in e2e to prove the page uses it.
 - Errors: `reply.code(4xx); return { error: "snake_case_code" }`, with that status in the route's `response` schema.
 
 ## Recipe: add a feature
@@ -63,7 +71,7 @@ Work in this order; each step compiles and tests on its own. Read the closest ex
    organization's data (both their URL and their ids in yours), and role limits. Copy the setup from a sibling test.
 6. **Web**: `apps/web/src/features/<feature>/api.ts` calling `api(path, schema, init)` (`#lib/api/client.ts`),
    components in `components/` built from `#components/ui`, a page in `routes/` (protected pages copy `beforeLoad`
-   from `routes/account.tsx`).
+   from `routes/account.tsx`), each component's behaviour in `x.test.tsx` beside it.
 7. **E2E** only for a critical journey: `e2e/tests/<feature>.spec.ts`, importing from `#support/fixtures.ts`.
 8. `pnpm verify` and `pnpm e2e`, then a PR (below).
 
@@ -87,6 +95,13 @@ Smaller recipes:
   making many requests from one IP passes `rateLimitMax` to `buildApp`. Drivers are injected:
   `buildApp(config, { storage, billing })` with the memory drivers.
 - An e2e test that provokes a console error on purpose declares it: `test.use({ expectedErrors: [/.../] })`.
+- Every e2e request to the API carries its test's client IP, or it shares 127.0.0.1's rate limit with every worker
+  and gets 429s: direct `context.request` calls send `clientHeaders(context)`, and page routes use
+  `fetchAsClient(route)` and `route.fallback()`, never `route.fetch()` or `route.continue()` (`#support/sign-in.ts`).
+  A spec that isn't about signing in starts signed in with `seedSignIn(page)` (`#support/seed.ts`), not the form;
+  `{ plan: "pro" }` or `setPlan(email, plan)` (`#support/database.ts`) for a paid organization. API tests use
+  `insertSubscription(db, organizationId)` from `@launchpad/db/testing`. `E2E_DATABASE_URL` overrides the e2e
+  database (default `localhost:5433/launchpad_e2e`).
 - Dev runs the API's `.ts` with plain Node (type stripping): `tsc` rejects enums and other syntax needing a compile
   step, and imports keep their `.ts` extension.
 - Better Auth's endpoints answer `{ code, message }`, not our `{ error }`; `lib/api/client.ts` handles both.

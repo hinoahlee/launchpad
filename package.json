@@ -19,7 +19,7 @@
 		"e2e": "turbo run e2e",
 		"verify": "pnpm lint && pnpm typecheck && tsc -p scripts && pnpm test:scripts && pnpm test",
 		"verify:ci": "pnpm verify && turbo run build db:check",
-		"db:up": "docker compose -f compose.dev.yml up -d --wait",
+		"db:up": "docker compose -f compose.dev.yml up -d --wait && docker compose -f compose.dev.yml run --rm storage-init",
 		"db:down": "docker compose -f compose.dev.yml down",
 		"db:generate": "pnpm --filter @launchpad/db db:generate",
 		"db:migrate": "pnpm --filter @launchpad/api db:migrate",

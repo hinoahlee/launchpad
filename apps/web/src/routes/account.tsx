@@ -31,7 +31,7 @@ export const Route = createFileRoute("/account")({
 		if (!session) {
 			throw redirect({
 				to: "/sign-in",
-				search: { redirect: location.pathname },
+				search: { redirect: location.href },
 			});
 		}
 	},
@@ -73,7 +73,8 @@ function Account() {
 	const user = session.data?.user;
 	const organizationId = session.data?.session.activeOrganizationId;
 
-	// Signed out while here (header menu, another tab, revoked elsewhere).
+	// Signed out while here (header menu, another tab, revoked elsewhere). Back to a bare /account: its ?billing=
+	// marker is one-shot, unlike in `beforeLoad`, which keeps the query of a signed-out visit.
 	if (session.data === null && !signOutMutation.isPending && !leaving) {
 		return <Navigate to="/sign-in" search={{ redirect: "/account" }} replace />;
 	}
