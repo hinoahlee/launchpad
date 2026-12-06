@@ -13,5 +13,7 @@ const messages: Record<string, string> = {
 		"We couldn't link this Google account to your existing account.",
 };
 
+// Own keys only: `constructor` or `toString` in the URL must not find the object's built-ins.
 export const signInErrorMessage = (code: string) =>
-	messages[code] ?? "Something went wrong while signing in. Please try again.";
+	(Object.hasOwn(messages, code) ? messages[code] : undefined) ??
+	"Something went wrong while signing in. Please try again.";

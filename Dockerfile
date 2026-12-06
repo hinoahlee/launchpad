@@ -35,6 +35,9 @@ ENV NODE_ENV=production
 # The app runs only `node`: removing npm, corepack and Yarn drops code nothing runs, and its CVEs.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
+# Security fixes reach Alpine's repositories before a new Node image: OpenSSL (CVE-2026-107494, CVE-2026-124709) and
+# BusyBox (CVE-2026-140044). Drop this once the pinned tag ships the fixed versions.
+RUN apk upgrade --no-cache libcrypto3 libssl3 busybox busybox-binsh ssl_client
 # Same layout as apps/ in the repo, so dist/server.js finds the SPA at ../../web/dist.
 WORKDIR /app/api
 COPY --from=build /out/api ./

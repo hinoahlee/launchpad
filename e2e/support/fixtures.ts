@@ -1,5 +1,5 @@
 import { test as base, expect } from "@playwright/test";
-import { clientIp } from "./sign-in.ts";
+import { routeClientIp } from "./sign-in.ts";
 
 // Import `test` and `expect` from here, never from @playwright/test: any browser console error fails the test,
 // even when every assertion passed. A test that provokes one on purpose declares it:
@@ -10,16 +10,11 @@ export const test = base.extend<{
 	ownClientIp: undefined;
 }>({
 	expectedErrors: [[], { option: true }],
-	// Each test is its own client IP, for the per-IP sign-in limits. Only on our origin: the bucket's CORS
-	// wouldn't allow the header.
+	// Each test is its own client IP, for the per-IP limits. Direct API calls send it with `clientHeaders` and
+	// page routes keep it with `route.fallback()` / `fetchAsClient` (#support/sign-in.ts).
 	ownClientIp: [
 		async ({ context, baseURL }, use) => {
-			const ip = clientIp();
-			await context.route(`${baseURL}/**`, (route) =>
-				route.continue({
-					headers: { ...route.request().headers(), "x-forwarded-for": ip },
-				}),
-			);
+			await routeClientIp(context, baseURL as string);
 			await use(undefined);
 		},
 		{ auto: true },

@@ -7,7 +7,7 @@ import {
 	organizations,
 	users,
 } from "@launchpad/db";
-import { testDatabaseUrl } from "@launchpad/db/testing";
+import { insertSubscription, testDatabaseUrl } from "@launchpad/db/testing";
 import {
 	type CreateFileBody,
 	createFileResponseSchema,
@@ -236,14 +236,7 @@ describe("storage quota", () => {
 		expect((await register(cookie)).statusCode).toBe(413);
 
 		// Paid: what a webhook leaves after Checkout.
-		await app.db.insert(billingSubscriptions).values({
-			organizationId: await orgOf(cookie),
-			stripeSubscriptionId: "sub_test",
-			status: "active",
-			priceId: "price_test",
-			currentPeriodEnd: new Date(Date.now() + 86_400_000),
-			cancelAtPeriodEnd: false,
-		});
+		await insertSubscription(app.db, await orgOf(cookie));
 		expect((await register(cookie)).statusCode).toBe(201);
 		// Up to the paid plan's own quota.
 		await fillUpTo(cookie, ENTITLEMENTS.pro.storageQuotaBytes);
@@ -430,6 +423,7 @@ describe("DELETE /api/files/:id", () => {
 			jobTypes["delete-file-object"].parse(job?.payload),
 			{
 				jobId: "",
+				attempt: 1,
 				db: app.db,
 				email: { send: async () => ({}) },
 				storage,
@@ -536,6 +530,7 @@ describe("roles", () => {
 describe("deleting the account", () => {
 	const context = {
 		jobId: "",
+		attempt: 1,
 		db: app.db,
 		email: { send: async () => ({}) },
 		storage,
