@@ -24,16 +24,12 @@ overrides:
   # server lets any website read its responses). drizzle-kit never loads it (it uses tsx), so this only swaps an
   # unused copy for the 0.25 drizzle-kit already uses.
   "@esbuild-kit/core-utils>esbuild": 0.25.12
-  # shadcn (dev tool) pulls in cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m: command injection on Windows) and react-email
-  # pulls in engine.io 6.6.11 (GHSA-v775-f652-7rv6: DoS via unhandled upgrade error). Both are fixed in newer releases.
-  cross-spawn: 7.1.0
-  engine.io: 6.6.12
+  # shadcn (dev tool) pulls in cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m, GHSA-w3gc-668g-rf8f: command injection on
+  # Windows) and react-email pulls in engine.io 6.6.11 (GHSA-v775-f652-7rv6, GHSA-c8pq-854x-25q2: DoS).
+  cross-spawn: 7.1.2
+  engine.io: 6.6.13
   # socket.io (through react-email) pulls in ws 8.21.3 (GHSA-37g9-w4hg-h9qr: memory exhaustion DoS via pong replies).
   ws: 8.23.0
-
-# A fresh security fix is exempt from minimumReleaseAge. Remove once 7 days old (cross-spawn 7.1.0: 2026-12-05).
-minimumReleaseAgeExclude:
-  - cross-spawn@7.1.0
 
 # Corrections to packages' own package.json.
 packageExtensions:
