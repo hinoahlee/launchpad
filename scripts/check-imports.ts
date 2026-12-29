@@ -30,7 +30,7 @@ function aliasRoot(file: string): string | undefined {
 	return undefined;
 }
 
-export function moduleOf(file: string): string {
+function moduleOf(file: string): string {
 	const pkg = /^packages\/[^/]+/.exec(file);
 	if (pkg) return pkg[0];
 	const nested =

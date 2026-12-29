@@ -34,7 +34,7 @@ apps/web/src/
 packages/shared/src/   schemas/<domain>.ts (the API contract), constants.ts (PRODUCT_NAME, plans...), types.ts
 packages/db/src/       schema/ (one file per domain + constants), client, runMigrations, testing/; SQL in migrations/
 e2e/                   tests/ (journeys), support/ (fixtures, sign-in and seeding, DB helpers), scripts/ (fake S3 bucket, DB reset)
-scripts/               repo checks run by `pnpm lint` (file sizes, import boundaries, edited applied migrations)
+scripts/               repo checks run by `pnpm lint` (import boundaries, edited applied migrations)
 ```
 Request path: `http/` hooks (request ID, rate limit, same-origin check) → route plugin → `requireSession` /
 `requireMembership` → handler → Zod-serialized response, or `{ error: "snake_case", requestId }`.

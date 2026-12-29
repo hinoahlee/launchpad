@@ -29,6 +29,12 @@
 			"style": {
 				"noDefaultExport": "error",
 				"noProcessEnv": "error",
+				"noExcessiveLinesPerFile": {
+					"level": "error",
+					"options": {
+						"maxLines": 250
+					}
+				},
 				"useFilenamingConvention": {
 					"level": "error",
 					"options": {
@@ -41,25 +47,15 @@
 	"overrides": [
 		{
 			"includes": [
-				"apps/*/src/features/**",
-				"apps/*/src/lib/**",
-				"apps/*/src/components/**",
-				"apps/api/src/http/**"
+				"**/*.test.ts",
+				"**/*.test.tsx",
+				"**/*.spec.ts",
+				"apps/web/src/components/ui/**"
 			],
 			"linter": {
 				"rules": {
 					"style": {
-						"noRestrictedImports": {
-							"level": "error",
-							"options": {
-								"patterns": [
-									{
-										"group": ["#features/*", "#features/**"],
-										"message": "Only app.ts (API) and routes/ (web) import features; inside a feature, import its own files by relative path. Move shared code to lib/, or pass it in from the route."
-									}
-								]
-							}
-						}
+						"noExcessiveLinesPerFile": "off"
 					}
 				}
 			}

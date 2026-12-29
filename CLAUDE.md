@@ -22,6 +22,7 @@ Postgres must be running for unit tests, e2e and the dev server: `pnpm db:up` (D
 - `pnpm verify:ci`: verify plus build and the migrations check (what CI runs). No seed command exists.
 
 ## Rules
+[docs/conventions.md](docs/conventions.md) applies to every change: read it before writing code. On top of it:
 - Feature work happens on its own branch off `main` (`<type>/<slug>`), never on `main`. A worktree
   (`claude --worktree <name>`) is optional.
 - Merging deploys to production: every PR must leave the app working for users. Keep unfinished user-facing
@@ -29,9 +30,7 @@ Postgres must be running for unit tests, e2e and the dev server: `pnpm db:up` (D
   when the change alters existing behaviour.
 - Never edit generated files: `apps/web/src/components/ui/` (shadcn CLI), `apps/web/src/routeTree.gen.ts` (Vite),
   `pnpm-lock.yaml` (pnpm), `packages/db/migrations/` (`pnpm db:generate` writes new ones; applied ones never change).
-- UI components: `pnpm --filter @launchpad/web ui:add <name>`, never `shadcn add` or `pnpm dlx shadcn` (they write
-  the file to the repository root, where a later `git add -A` would commit it).
-- Never read or print `.env` files. New env vars go in `apps/api/src/config/schema.ts` and `apps/api/.env.example`.
+- Never read or print `.env` files.
 - No-go without the user's explicit ask: `infra/`, `.github/`, `Dockerfile`, `scripts/check-*.ts`, auth and billing
   internals (`apps/api/src/lib/auth/`, `apps/api/src/features/billing/`), and new dependencies.
-- Conventional Commits; one concern per PR; never merge a PR.
+- Never merge a PR.
