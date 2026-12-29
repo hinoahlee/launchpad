@@ -40,7 +40,7 @@ export function SessionsCard() {
 					<p className="text-sm text-muted-foreground">Loading…</p>
 				)}
 				{sessions.isError && (
-					<p className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-destructive">
 						We couldn't load your devices. Refresh to try again.
 					</p>
 				)}
@@ -57,7 +57,7 @@ export function SessionsCard() {
 					</ul>
 				)}
 				{revoke.isError && (
-					<p className="pt-2 text-sm text-destructive">
+					<p role="alert" className="pt-2 text-sm text-destructive">
 						That device couldn't be signed out. Please try again.
 					</p>
 				)}

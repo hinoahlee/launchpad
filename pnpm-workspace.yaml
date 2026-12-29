@@ -24,6 +24,12 @@ overrides:
   # server lets any website read its responses). drizzle-kit never loads it (it uses tsx), so this only swaps an
   # unused copy for the 0.25 drizzle-kit already uses.
   "@esbuild-kit/core-utils>esbuild": 0.25.12
+  # html-to-text (through react-email, still on htmlparser2 10) pulls in domutils 3 (GHSA-42h4-gpjh-8xhf,
+  # GHSA-67qx-9g9r-35qr: DoS on hostile HTML). Only our own templates go through it, but `pnpm audit` and the image
+  # scan fail on it.
+  "htmlparser2>domutils": 4.1.2
+  # socket.io (through react-email) pulls in ws 8.21.3 (GHSA-37g9-w4hg-h9qr: memory exhaustion DoS via pong replies).
+  ws: 8.23.2
 
 # Corrections to packages' own package.json.
 packageExtensions:
@@ -36,69 +42,75 @@ packageExtensions:
       openapi-types:
         optional: true
 
+# Every version is the newest release that was at least two weeks old when it was bumped.
 catalog:
   # File storage over the S3 API (R2, S3): the client, and presigned URLs. Released together: same version.
-  # 3.1164.0: the newest release at least two weeks old.
-  "@aws-sdk/client-s3": 3.1164.0
-  "@aws-sdk/s3-request-presigner": 3.1164.0
-  "@biomejs/biome": 2.6.7
-  # One version for all three: they share @sentry/core. 11.10.0: the newest release at least two weeks old.
-  "@sentry/bundler-plugins": 11.10.0
+  "@aws-sdk/client-s3": 3.1190.0
+  "@aws-sdk/s3-request-presigner": 3.1190.0
+  "@biomejs/biome": 2.6.11
+  # One version for all three: they share @sentry/core.
+  "@sentry/bundler-plugins": 11.27.0
   "@base-ui/react": 1.9.0
-  "@fastify/compress": 9.3.0
-  "@fastify/helmet": 13.2.0
-  "@fastify/rate-limit": 11.2.2
-  "@sentry/node": 11.10.0
-  "@sentry/react": 11.10.0
-  "@fastify/static": 10.1.11
-  "@fontsource-variable/geist": 5.3.0
+  "@fastify/compress": 9.4.2
+  "@fastify/helmet": 13.2.1
+  "@fastify/rate-limit": 11.3.0
+  "@sentry/node": 11.27.0
+  "@sentry/react": 11.27.0
+  "@fastify/static": 11.0.0
+  "@fontsource-variable/geist": 5.3.1
   # Also the browser build CI installs (`playwright install`), so a bump updates both.
-  "@playwright/test": 1.64.1
-  "@tailwindcss/vite": 4.3.4
-  "@tanstack/react-query": 5.106.0
-  "@tanstack/react-router": 1.170.46
-  "@tanstack/router-plugin": 1.168.48
-  "@types/node": 24.19.2
-  "@types/react": 19.3.0
+  "@playwright/test": 1.66.0
+  "@tailwindcss/vite": 4.3.5
+  "@tanstack/react-query": 5.108.7
+  "@tanstack/react-router": 1.171.0
+  "@tanstack/router-plugin": 1.170.1
+  # Web component tests (Vitest): render a component, act as a user would, read what shows.
+  "@testing-library/dom": 10.4.2
+  "@testing-library/react": 16.3.3
+  "@testing-library/user-event": 14.6.15
+  "@types/node": 24.19.5
+  "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
-  "@vitejs/plugin-react": 6.3.0
+  "@vitejs/plugin-react": 6.3.1
   class-variance-authority: 0.7.1
   # shadcn's class-name merger (clsx + tailwind-merge in one); `shadcn init` installs it since Sep 2026.
   cn: 0.5.2
-  # Cron expressions → run times, for recurring jobs. 11.0.0, not 11.0.1: two-week rule.
-  croner: 11.0.0
-  # Auth. Same version for both: the adapter is released with the core. 1.7.18: the newest release
-  # at least two weeks old; includes the 1.7.16 security fixes.
-  "@better-auth/drizzle-adapter": 1.7.18
-  better-auth: 1.7.18
+  # Cron expressions → run times, for recurring jobs.
+  croner: 11.1.0
+  # Auth. Same version for both: the adapter is released with the core. Not 1.7.28 to 1.7.30: there, sign-in codes
+  # requested at the same moment for one address can answer 500 (features/auth/routes.test.ts, "sent at once").
+  "@better-auth/drizzle-adapter": 1.7.27
+  better-auth: 1.7.27
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
-  fastify: 5.12.8
+  fastify: 5.12.9
   fastify-type-provider-zod: 7.0.0
-  lucide-react: 1.68.0
+  # The DOM the web component tests run in: lighter than jsdom (few dependencies) and has pointer events,
+  # matchMedia and ResizeObserver, which Base UI uses.
+  happy-dom: 21.0.4
+  lucide-react: 1.91.0
   # The version Fastify itself uses, so there is one copy (and one set of types).
   pino: 10.4.0
   # 3.x, not 4.x: drizzle-orm 0.45 predates postgres.js 4 (Oct 2026). upgrade it by hand later.
-  postgres: 3.4.9
+  postgres: 3.4.11
   react: 19.3.1
   react-dom: 19.3.1
   # Email templates: components (Html, Text...) and render() to HTML + plain text. Since v6 it also ships its
-  # preview CLI as dependencies (~60 MB in the image, never run). 6.11.6: the newest release at least two weeks old.
-  react-email: 6.11.6
-  # The shadcn/ui CLI (`pnpm --filter @launchpad/web exec shadcn add <component>`), plus the shared Tailwind
+  # preview CLI as dependencies (~60 MB in the image, never run).
+  react-email: 6.11.20
+  # The shadcn/ui CLI (`pnpm --filter @launchpad/web ui:add <component>`), plus the shared Tailwind
   # utilities its components rely on (`@import "shadcn/tailwind.css"`).
-  shadcn: 4.23.0
-  # Stripe SDK. Each version pins the Stripe API version its types describe. 23.1.0: the
-  # newest release at least two weeks old.
-  stripe: 23.1.0
-  tailwindcss: 4.3.4
-  tsdown: 0.23.7
-  # Runs the worker in dev: Node can't load its JSX email templates; tsx converts .ts/.tsx as it loads them. Dev
-  # only: production runs the tsdown build. 4.23.15: the version drizzle-kit already uses, so one copy.
-  tsx: 4.23.15
+  shadcn: 4.24.1
+  # Stripe SDK. Each version pins the Stripe API version its types describe.
+  stripe: 23.3.0
+  tailwindcss: 4.3.5
+  tsdown: 0.23.10
+  # Runs the API and the worker in dev: it loads the worker's JSX email templates, which Node can't, and its watcher
+  # works on Windows (docs/conventions.md "Gotchas"). Dev only: production runs the tsdown build.
+  tsx: 4.23.16
   tw-animate-css: 1.4.0
-  turbo: 2.11.11
+  turbo: 2.11.14
   typescript: 7.0.2
-  vite: 8.3.8
-  vitest: 5.1.0
+  vite: 8.4.3
+  vitest: 5.1.2
   zod: 4.6.7

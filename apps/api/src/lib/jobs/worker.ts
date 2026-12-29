@@ -86,6 +86,7 @@ export async function startWorker({
 		try {
 			await handler(parsed.data, {
 				jobId: job.id,
+				attempt: job.attempts,
 				db,
 				email,
 				storage,

@@ -117,7 +117,7 @@ export function BillingCard({
 					<p className="text-sm text-muted-foreground">Loading…</p>
 				)}
 				{billing.isError && (
-					<p className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-destructive">
 						We couldn't load your plan. Refresh to try again.
 					</p>
 				)}
@@ -140,7 +140,7 @@ export function BillingCard({
 					</div>
 				)}
 				{redirect.isError && (
-					<p className="text-sm text-destructive">
+					<p role="alert" className="text-sm text-destructive">
 						{errorMessage(redirect.error)}
 					</p>
 				)}

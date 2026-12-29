@@ -6,6 +6,8 @@ import type { JobInput, JobPayload, JobType } from "./schemas.ts";
 
 export type JobContext = {
 	jobId: string;
+	// 1 on the first run. At MAX_ATTEMPTS this is the last try: record a final failure before throwing.
+	attempt: number;
 	db: Database;
 	email: EmailDriver;
 	storage: StorageDriver | undefined;

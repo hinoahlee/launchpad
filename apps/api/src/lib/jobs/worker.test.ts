@@ -1,11 +1,12 @@
 import { jobs } from "@launchpad/db";
 import { createTestDb } from "@launchpad/db/testing";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryDriver } from "#lib/email/driver/memory/driver.ts";
 import { createLogger } from "#lib/logger.ts";
 import { enqueue } from "./enqueue.ts";
 import { handlers } from "./handlers.ts";
+import { notifyWorkers } from "./queue.ts";
 import type { JobHandlers, Worker, WorkerOptions } from "./types.ts";
 import { startWorker } from "./worker.ts";
 
@@ -128,6 +129,22 @@ describe("worker", () => {
 			status: "failed",
 			lastError: "invalid payload",
 		});
+	});
+
+	it("tells the handler which attempt it is (1, then 2 after a failed run)", async () => {
+		const attempts: number[] = [];
+		await start(async (_, ctx) => {
+			attempts.push(ctx.attempt);
+			if (attempts.length === 1) throw new Error("first run fails");
+		});
+		const id = await enqueue(db, "echo", { message: "again" });
+		await waitForJob(id, { status: "queued", attempts: 1 });
+
+		// Skip the backoff: make the retry due now and wake the worker.
+		await db.update(jobs).set({ runAfter: sql`now()` }).where(eq(jobs.id, id));
+		await notifyWorkers(db);
+		await waitForJob(id, { status: "done", attempts: 2 });
+		expect(attempts).toEqual([1, 2]);
 	});
 });
 

@@ -69,7 +69,7 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
-      # File storage: the R2 bucket launchpad-prod (README, "Optional services" → "Files"). All four `sync: false` and set
+      # File storage: the R2 bucket launchpad-prod (docs/services.md "Files"). All four `sync: false` and set
       # together in the dashboard (R2 needs the keys). Unset: uploads are off. The endpoint
       # holds the Cloudflare account ID, kept out of this public file. S3_REGION stays at its default, auto.
       # The worker needs the same four (it deletes files).
@@ -119,11 +119,16 @@ services:
       - key: SENTRY_DSN
         sync: false
       # Email (only the worker sends). Resend → API Keys: a production key of its own, "Sending access",
-      # limited to mail.noahlee.xyz. Unset: emails are only logged, with a warning at boot.
+      # limited to mail.noahlee.xyz. Set both together in the dashboard, or neither: one alone stops the boot, so
+      # EMAIL_FROM has no value here (`Launchpad <hello@mail.noahlee.xyz>`). Unset: emails are only logged, with a
+      # warning at boot.
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
-        value: Launchpad <hello@mail.noahlee.xyz>
+        sync: false
+      # Where replies go: the sending subdomain has no inbox. Unset: to EMAIL_FROM.
+      - key: EMAIL_REPLY_TO
+        sync: false
       # File storage: the same four values as the web service. The worker deletes a deleted account's files and
       # abandoned uploads; without them those jobs fail (with uploads off there is nothing to delete).
       - key: S3_ENDPOINT

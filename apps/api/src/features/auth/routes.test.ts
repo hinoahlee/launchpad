@@ -14,6 +14,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { buildApp } from "#app.ts";
 import { SIGN_IN_CODES_PER_HOUR } from "#lib/auth/constants.ts";
 import { testConfig } from "#testing/config.ts";
+import { signInWithCode } from "#testing/sign-in.ts";
 
 const APP_URL = "https://app.example.test";
 const app = buildApp(testConfig({ DATABASE_URL: testDatabaseUrl(), APP_URL }));
@@ -180,6 +181,24 @@ describe("email code sign-in", () => {
 		expect(stored?.value).not.toContain(code);
 	});
 
+	// Better Auth stores a `name` and `image` from the sign-in body when it creates the user; our form sends neither.
+	it("a new address gets no name or image from the sign-in body", async () => {
+		await sendCode();
+		const res = await post("/api/auth/sign-in/email-otp", {
+			email: EMAIL,
+			otp: await queuedCode(),
+			name: "‮admin".padEnd(200, "x"),
+			image: "https://evil.example/pixel.png",
+		});
+		expect(res.statusCode).toBe(200);
+		const [user] = await app.db
+			.select()
+			.from(users)
+			.where(eq(users.email, EMAIL));
+		expect(user?.name).toBe("");
+		expect(user?.image).toBeNull();
+	});
+
 	it("signs in a new address: creates the user, verified, and sets the session cookie", async () => {
 		await sendCode();
 		const res = await signIn(await queuedCode());
@@ -285,6 +304,30 @@ describe("email code sign-in", () => {
 			type: "forget-password",
 		});
 		expect(res.statusCode).toBe(404);
+	});
+
+	// Signed in first, so a 401 can't pass for the 404.
+	it("404s /update-user for a signed-in user and keeps name and image", async () => {
+		const cookie = await signInWithCode(app, { email: EMAIL, origin: APP_URL });
+		const [before] = await app.db
+			.select({ name: users.name, image: users.image })
+			.from(users)
+			.where(eq(users.email, EMAIL));
+		expect(before).toBeDefined();
+
+		const res = await app.inject({
+			method: "POST",
+			url: "/api/auth/update-user",
+			headers: { origin: APP_URL, cookie },
+			payload: { name: "Mallory", image: "https://evil.example/x.png" },
+		});
+		expect(res.statusCode).toBe(404);
+
+		const [after] = await app.db
+			.select({ name: users.name, image: users.image })
+			.from(users)
+			.where(eq(users.email, EMAIL));
+		expect(after).toEqual(before);
 	});
 
 	// Per address, from any number of IPs: stops one inbox from being flooded with codes.

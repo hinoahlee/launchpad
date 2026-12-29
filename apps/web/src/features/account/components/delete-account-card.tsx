@@ -85,7 +85,7 @@ export function DeleteAccountCard({
 									</AlertDialogDescription>
 								</AlertDialogHeader>
 								{remove.isError && (
-									<p className="text-sm text-destructive">
+									<p role="alert" className="text-sm text-destructive">
 										Your account couldn't be deleted. Please try again.
 									</p>
 								)}

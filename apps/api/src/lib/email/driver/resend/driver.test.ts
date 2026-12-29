@@ -50,6 +50,22 @@ describe("Resend driver", () => {
 		});
 	});
 
+	it("sends replies to replyTo when it is set", async () => {
+		const { fn, calls } = fakeFetch(200, { id: "email_123" });
+
+		await createResendDriver({
+			apiKey: "re_test",
+			from: "hello@mail.example.com",
+			replyTo: "hello@example.com",
+			fetch: fn,
+		}).send(email, new AbortController().signal);
+
+		expect(JSON.parse(String(calls[0]?.init.body))).toMatchObject({
+			from: "hello@mail.example.com",
+			reply_to: "hello@example.com",
+		});
+	});
+
 	it("throws with Resend's status, error name and message, so the job retries", async () => {
 		const { fn } = fakeFetch(403, {
 			name: "validation_error",

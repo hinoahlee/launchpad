@@ -3,7 +3,7 @@ import { createTestDb, insertUser } from "@launchpad/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryDriver } from "#lib/email/driver/memory/driver.ts";
-import type { EmailDriver } from "#lib/email/driver/types.ts";
+import type { EmailDriver, SendResult } from "#lib/email/driver/types.ts";
 import { suppress } from "#lib/email/suppression.ts";
 import { createLogger } from "#lib/logger.ts";
 import { createMemoryStorageDriver } from "#lib/storage/driver/memory/driver.ts";
@@ -69,6 +69,30 @@ describe("send_email", () => {
 		const id = await enqueue(db, "send_email", welcome);
 		await vi.waitFor(async () => expect(await jobStatus(id)).toBe("done"));
 		expect(email.sent).toEqual([]);
+	});
+
+	// Without a provider the log driver takes the message; "email sent" would be a lie.
+	it("logs 'email sent' only when a provider took it", async () => {
+		const lines: string[] = [];
+		const capture = createLogger("info", {
+			write: (line) => lines.push(line),
+		});
+		const messages = () => lines.map((line) => JSON.parse(line).msg);
+		const run = async (result: SendResult) => {
+			worker = await startWorker({
+				db,
+				log: capture,
+				email: { send: async () => result },
+			});
+			const id = await enqueue(db, "send_email", welcome);
+			await vi.waitFor(async () => expect(await jobStatus(id)).toBe("done"));
+			await worker.stop();
+		};
+
+		await run({});
+		expect(messages()).not.toContain("email sent");
+		await run({ providerId: "provider-1" });
+		expect(messages()).toContain("email sent");
 	});
 
 	it("retries when the provider fails", async () => {

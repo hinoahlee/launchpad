@@ -7,6 +7,8 @@ const RESEND_API = "https://api.resend.com/emails";
 type ResendOptions = {
 	apiKey: string;
 	from: string;
+	// Unset: replies go to `from`.
+	replyTo?: string | undefined;
 	fetch?: typeof fetch;
 };
 
@@ -20,6 +22,7 @@ const errorResponse = z
 export function createResendDriver({
 	apiKey,
 	from,
+	replyTo,
 	fetch: fetchFn = fetch,
 }: ResendOptions): EmailDriver {
 	return {
@@ -31,7 +34,14 @@ export function createResendDriver({
 					"Content-Type": "application/json",
 					"Idempotency-Key": idempotencyKey,
 				},
-				body: JSON.stringify({ from, to: [to], subject, html, text }),
+				body: JSON.stringify({
+					from,
+					to: [to],
+					...(replyTo && { reply_to: replyTo }),
+					subject,
+					html,
+					text,
+				}),
 				signal,
 			});
 

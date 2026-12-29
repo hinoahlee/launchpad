@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, test } from "#support/fixtures.ts";
-import { newEmail, signInWithCode } from "#support/sign-in.ts";
+import { seedSignIn } from "#support/seed.ts";
 
 // The real flow against the fake bucket (scripts/fake-bucket.ts): the API signs URLs, the browser PUTs to the
 // bucket's origin (so the CSP and the bucket's CORS both have to allow it), the API checks the size there.
@@ -11,9 +11,8 @@ const filesCard = (page: Page) =>
 		.filter({ has: page.getByRole("heading", { name: "Files" }) });
 
 async function signInToAccount(page: Page) {
-	await page.goto("/sign-in?redirect=/account");
-	await signInWithCode(page, newEmail());
-	await expect(page).toHaveURL("/account");
+	await seedSignIn(page);
+	await page.goto("/account");
 }
 
 test("upload, download and delete a file", async ({ page }) => {

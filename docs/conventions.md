@@ -10,18 +10,19 @@ How code is written here. The layout and features are in [architecture.md](archi
 3. **Migrations are generated and reviewed**, and must work with the previous release still running
    (expand/contract: only add, or remove what no running release reads; README "Deploy").
 4. **Never weaken or delete a test to make it pass.**
-5. **Secrets stay out of the repo and logs.** New env vars: `apps/api/src/config/schema.ts` (Zod) and
-   `apps/api/.env.example` (documented there), in the same PR.
+5. **Nothing leaks.** No secrets in the repo; no secrets, tokens or other tenants' data in responses or logs. New env
+   vars: `apps/api/src/config/schema.ts` (Zod) and `apps/api/.env.example` (documented there), in the same PR.
 6. **Comments only for what the code can't say**: a non-obvious reason, a trap, or a deliberate choice that looks
    like a bug. No history, no restating the code.
-7. **Keep files small and in their place** (below): split by responsibility.
-8. **UI components come from the shadcn CLI**, never by hand: `pnpm --filter @launchpad/web exec shadcn add <name>`.
-   The CSP allows no inline scripts or styles.
-9. Discuss before adding a dependency, a service or a new pattern. Pin exact versions in `pnpm-workspace.yaml`'s
-   `catalog:` (packages use `"catalog:"`); pick releases at least two weeks old.
+7. **Keep files small and in their place** (below): split by responsibility, tests by topic.
+8. **UI components come from the shadcn CLI**, never by hand: `pnpm --filter @launchpad/web ui:add <name>`. Not
+   `shadcn add` or `pnpm dlx shadcn`: they can't resolve the `#components/ui` alias and write the file to the
+   repository root. The CSP allows no inline scripts or styles.
+9. Discuss before adding a dependency, a service or a new pattern, and say in the PR why it's needed. Pin exact
+   versions in `pnpm-workspace.yaml`'s `catalog:` (packages use `"catalog:"`); pick releases at least two weeks old.
 
-Checks enforce the rest; their failure messages say how to fix (if a check is wrong, change it in its own PR): Biome,
-`scripts/check-*.ts` (file sizes, import boundaries, edited applied migrations), `tsc`, `db:check`, e2e.
+Checks enforce the rest; their failure messages say how to fix (if a check is wrong, change it in its own PR): Biome
+(including file size), `scripts/check-*.ts` (import boundaries, edited applied migrations), `tsc`, `db:check`, e2e.
 
 ## Where code goes
 A file's path should tell you what's in it. Names are kebab-case; these names always mean the same thing:
@@ -44,8 +45,15 @@ A file's path should tell you what's in it. Names are kebab-case; these names al
 - **Imports**: relative inside a module, `#` alias across modules; only `app.ts` and web `routes/` import features
   (`scripts/check-imports.ts` defines modules and says how to fix a violation).
 - **Tests** sit next to the file: `foo.ts` → `foo.test.ts`; a feature's HTTP tests may be split by topic
-  (`features/auth/bearer.test.ts`). Most are integration tests through `app.inject()` against a real database; unit
-  tests for pure logic; e2e only for journeys only a browser proves.
+  (`features/auth/bearer.test.ts`). Pick the cheapest level that proves it:
+  - API: integration tests through `app.inject()` against a real database (most of the suite).
+  - Web components: `x.tsx` → `x.test.tsx`, rendered with Testing Library in happy-dom, the API faked per test
+    (`renderInApp` and `fakeApi` in `apps/web/src/testing/`): validation, disabled states, what's sent, the message
+    for each refusal or failure. Query by role, label and text, as a person would.
+  - Pure logic, in either app: unit tests (`apps/web`'s `.test.ts` run in Node: formatting, parsing, URL checks).
+  - E2e only for what a real browser and server prove: one journey per feature with the real API, layout,
+    navigation across pages. A rule with many cases (every hostile `?redirect=`, every refusal) gets its cases in a
+    unit or component test, and one or two in e2e to prove the page uses it.
 - Errors: `reply.code(4xx); return { error: "snake_case_code" }`, with that status in the route's `response` schema.
 
 ## Recipe: add a feature
@@ -58,12 +66,14 @@ Work in this order; each step compiles and tests on its own. Read the closest ex
    `organization_id`/`user_id` referencing their table `ON DELETE CASCADE`. `pnpm db:generate`, read the SQL.
 4. **API**: `apps/api/src/features/<feature>/routes.ts` + `service.ts`. User-scoped: `app.addHook("onRequest",
    requireSession)` and `sessionOf(request).user.id`. Org-scoped: also `preHandler: requireMembership("member" |
-   "admin" | "owner")` and `membershipOf(request).organizationId`. Register it in `app.ts`.
+   "admin" | "owner")` with the lowest role that may act, and `membershipOf(request).organizationId`. Register it in
+   `app.ts`.
 5. **API tests** (`routes.test.ts`): 401 without a session, a validation failure, the happy path, another user's or
    organization's data (both their URL and their ids in yours), and role limits. Copy the setup from a sibling test.
-6. **Web**: `apps/web/src/features/<feature>/api.ts` calling `api(path, schema, init)` (`#lib/api/client.ts`),
-   components in `components/` built from `#components/ui`, a page in `routes/` (protected pages copy `beforeLoad`
-   from `routes/account.tsx`).
+6. **Web**: `apps/web/src/features/<feature>/api.ts` calling `api(path, schema, init)` (`#lib/api/client.ts`;
+   components never `fetch` or name an API URL), components in `components/` built from `#components/ui`, a page in
+   `routes/` (protected pages copy `beforeLoad` from `routes/account.tsx`), each component's behaviour in `x.test.tsx`
+   beside it.
 7. **E2E** only for a critical journey: `e2e/tests/<feature>.spec.ts`, importing from `#support/fixtures.ts`.
 8. `pnpm verify` and `pnpm e2e`, then a PR (below).
 
@@ -71,7 +81,7 @@ Smaller recipes:
 - **Background work**: payload schema in `lib/jobs/schemas.ts` → handler in `handlers.ts` (the compiler requires it)
   → `enqueue(tx, ...)`. Recurring: an entry in `schedules.ts`.
 - **An email**: a member in `lib/email/schemas.ts`, a template in `templates/`, a case in `render.tsx`. Never import a
-  template from server code: `pnpm dev` runs the server on plain Node, which can't load `.tsx` (the worker uses tsx).
+  template from server code: only the worker renders emails.
 - **An external service**: a `driver/` folder as in the table above; tests pass the memory driver to `buildApp`.
 - **An env var**: rule 5. Optional integrations are "all set or all unset", checked in `config/load.ts`.
 - **A plan limit**: `ENTITLEMENTS` in `packages/shared/src/constants.ts`, enforced with `entitlementsOf`.
@@ -87,7 +97,15 @@ Smaller recipes:
   making many requests from one IP passes `rateLimitMax` to `buildApp`. Drivers are injected:
   `buildApp(config, { storage, billing })` with the memory drivers.
 - An e2e test that provokes a console error on purpose declares it: `test.use({ expectedErrors: [/.../] })`.
-- Dev runs the API's `.ts` with plain Node (type stripping): `tsc` rejects enums and other syntax needing a compile
-  step, and imports keep their `.ts` extension.
+- Every e2e request to the API carries its test's client IP, or it shares 127.0.0.1's rate limit with every worker
+  and gets 429s: direct `context.request` calls send `clientHeaders(context)`, and page routes use
+  `fetchAsClient(route)` and `route.fallback()`, never `route.fetch()` or `route.continue()` (`#support/sign-in.ts`).
+  A spec that isn't about signing in starts signed in with `seedSignIn(page)` (`#support/seed.ts`), not the form;
+  `{ plan: "pro" }` or `setPlan(email, plan)` (`#support/database.ts`) for a paid organization. API tests use
+  `insertSubscription(db, organizationId)` from `@launchpad/db/testing`. `E2E_DATABASE_URL` overrides the e2e
+  database (default `localhost:5433/launchpad_e2e`).
+- Migrations and scripts run as `.ts` on plain Node (type stripping): `tsc` rejects enums and other syntax needing a
+  compile step, and imports keep their `.ts` extension. `pnpm dev` uses `tsx watch` for the API and worker, because
+  `node --watch` on Windows restarts when a file is only read.
 - Better Auth's endpoints answer `{ code, message }`, not our `{ error }`; `lib/api/client.ts` handles both.
 - Rate limits are per process (in memory). Running several API instances needs a shared store (`http/rate-limit.ts`).

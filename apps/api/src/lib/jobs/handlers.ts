@@ -31,7 +31,10 @@ export const handlers: JobHandlers = {
 			{ to: message.to, ...rendered, idempotencyKey: jobId },
 			signal,
 		);
-		log.info({ template: message.template, providerId }, "email sent");
+		// No provider id: the log driver took it and already logged "email not sent".
+		if (providerId) {
+			log.info({ template: message.template, providerId }, "email sent");
+		}
 	},
 	"prune-jobs": async ({ olderThanDays }, { db, log }) => {
 		const deleted = await pruneDoneJobs(db, olderThanDays);
