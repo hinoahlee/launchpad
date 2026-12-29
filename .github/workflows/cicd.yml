@@ -51,7 +51,7 @@ jobs:
 
       # Installs pnpm (from package.json "packageManager") and Node (from .nvmrc), restores the pnpm store
       # cache keyed on pnpm-lock.yaml, then runs `pnpm install --frozen-lockfile`.
-      - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           cache: true
           require-lockfile: true
@@ -89,7 +89,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           cache: true
           require-lockfile: true
@@ -152,7 +152,7 @@ jobs:
       # `--ignore-unfixed`: fail only when a fixed version exists, i.e. when there's something we can do.
       - name: Scan the image (Trivy)
         env:
-          TRIVY: ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+          TRIVY: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" image \
             --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 launchpad:ci
@@ -160,7 +160,7 @@ jobs:
       # Misconfigurations in the Dockerfile and compose files (running as root, secrets in ENV, ...).
       - name: Scan the Dockerfile (Trivy)
         env:
-          TRIVY: ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+          TRIVY: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
         run: |
           docker run --rm -v "$PWD:/src:ro" "$TRIVY" config --severity HIGH,CRITICAL --exit-code 1 /src
 

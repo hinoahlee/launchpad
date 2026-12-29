@@ -36,7 +36,7 @@ services:
   # S3-compatible bucket for uploads (RustFS; MinIO no longer publishes images). The API presigns URLs for it and the
   # browser uploads to it directly, so S3_ENDPOINT in apps/api/.env.example is http://localhost:9000.
   storage:
-    image: rustfs/rustfs:1.0.5
+    image: rustfs/rustfs:1.0.7
     restart: unless-stopped
     environment:
       # Dev-only keys, matching S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY in apps/api/.env.example.
@@ -59,7 +59,7 @@ services:
   # Creates the bucket and sets its CORS, then exits. Run by `pnpm db:up` after `up --wait` (`docker compose run`):
   # `up --wait` fails on a container that exits, so the profile keeps it out of `up`.
   storage-init:
-    image: amazon/aws-cli:2.40.3
+    image: amazon/aws-cli:2.43.7
     profiles: [setup]
     depends_on:
       storage:
@@ -81,7 +81,7 @@ services:
 
 configs:
   # The browser uploads (PUT) from the Vite dev server; GET and HEAD for downloads. Same shape as the production
-  # bucket's CORS in the README ("Optional services" → "Files").
+  # bucket's CORS in docs/services.md ("Files").
   storage-cors:
     content: |
       {"CORSRules": [{
