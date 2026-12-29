@@ -64,6 +64,16 @@ describe("email settings", () => {
 		);
 	});
 
+	it("takes an optional reply-to address, and stops the boot on one that isn't", () => {
+		expect(loadConfig({ ...base, EMAIL_REPLY_TO: "" })).toMatchObject({
+			EMAIL_REPLY_TO: undefined,
+		});
+		expect(
+			loadConfig({ ...base, EMAIL_REPLY_TO: "hello@example.com" }),
+		).toMatchObject({ EMAIL_REPLY_TO: "hello@example.com" });
+		expect(rejects({ EMAIL_REPLY_TO: "hello" })).toContain("EMAIL_REPLY_TO");
+	});
+
 	it("stops the boot on a sender that isn't an address", () => {
 		expect(
 			rejects({ RESEND_API_KEY: "re_123", EMAIL_FROM: "Launchpad" }),

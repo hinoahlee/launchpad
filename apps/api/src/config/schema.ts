@@ -37,6 +37,8 @@ export const envSchema = z.object({
 				"Name <address> or address",
 			),
 	),
+	// Where replies to emails go: EMAIL_FROM's sending subdomain usually has no inbox.
+	EMAIL_REPLY_TO: optional(z.email()),
 	RESEND_WEBHOOK_SECRET: optional(
 		z.string().regex(/^whsec_[A-Za-z0-9+/=]+$/, "whsec_ followed by base64"),
 	),

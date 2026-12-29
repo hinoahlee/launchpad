@@ -11,6 +11,7 @@ export function createEmailDriver(config: Config, log: Logger): EmailDriver {
 		return createResendDriver({
 			apiKey: config.RESEND_API_KEY,
 			from: config.EMAIL_FROM,
+			replyTo: config.EMAIL_REPLY_TO,
 		});
 	}
 	const level = config.NODE_ENV === "production" ? "warn" : "info";

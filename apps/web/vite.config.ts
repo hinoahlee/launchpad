@@ -17,6 +17,9 @@ function required(name: string): string {
 
 export default defineConfig({
 	build: {
+		// Never inline a font: Vite would turn a small subset into a `data:` URL, which the CSP blocks. `undefined`
+		// keeps Vite's own limit for everything else.
+		assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
 		// "hidden": the bundle doesn't reference them; the plugin deletes them after upload.
 		sourcemap: uploadSourceMaps ? "hidden" : false,
 	},
