@@ -1,7 +1,7 @@
 # Architecture
 
-Setup (local and production) is in [README.md](../README.md). How to write code here is in
-[conventions.md](conventions.md).
+Setup is in [README.md](../README.md), deploys in [deploy-render.md](deploy-render.md) and
+[deploy-vps.md](deploy-vps.md). How to write code here is in [conventions.md](conventions.md).
 
 ## Stack
 TypeScript (strict, Node 24, no build step in dev), pnpm workspaces + Turborepo, Biome. API: Fastify 5 +

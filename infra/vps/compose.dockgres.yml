@@ -1,0 +1,13 @@
+# Joins the network of a dockgres (https://github.com/hinoahlee/dockgres) on the same server, where the database's
+# host name is `postgres`. Turned on by COMPOSE_FILE in .env.
+services:
+  server:
+    networks: [default, shared-pg]
+  worker:
+    networks: [default, shared-pg]
+  migrate:
+    networks: [default, shared-pg]
+
+networks:
+  shared-pg:
+    external: true

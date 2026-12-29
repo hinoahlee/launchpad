@@ -79,7 +79,7 @@ Smaller recipes:
 - **Background work**: payload schema in `lib/jobs/schemas.ts` → handler in `handlers.ts` (the compiler requires it)
   → `enqueue(tx, ...)`. Recurring: an entry in `schedules.ts`.
 - **An email**: a member in `lib/email/schemas.ts`, a template in `templates/`, a case in `render.tsx`. Never import a
-  template from server code: `pnpm dev` runs the server on plain Node, which can't load `.tsx` (the worker uses tsx).
+  template from server code: only the worker renders emails.
 - **An external service**: a `driver/` folder as in the table above; tests pass the memory driver to `buildApp`.
 - **An env var**: rule 5. Optional integrations are "all set or all unset", checked in `config/load.ts`.
 - **A plan limit**: `ENTITLEMENTS` in `packages/shared/src/constants.ts`, enforced with `entitlementsOf`.
@@ -102,7 +102,8 @@ Smaller recipes:
   `{ plan: "pro" }` or `setPlan(email, plan)` (`#support/database.ts`) for a paid organization. API tests use
   `insertSubscription(db, organizationId)` from `@launchpad/db/testing`. `E2E_DATABASE_URL` overrides the e2e
   database (default `localhost:5433/launchpad_e2e`).
-- Dev runs the API's `.ts` with plain Node (type stripping): `tsc` rejects enums and other syntax needing a compile
-  step, and imports keep their `.ts` extension.
+- Migrations and scripts run as `.ts` on plain Node (type stripping): `tsc` rejects enums and other syntax needing a
+  compile step, and imports keep their `.ts` extension. `pnpm dev` uses `tsx watch` for the API and worker, because
+  `node --watch` on Windows restarts when a file is only read.
 - Better Auth's endpoints answer `{ code, message }`, not our `{ error }`; `lib/api/client.ts` handles both.
 - Rate limits are per process (in memory). Running several API instances needs a shared store (`http/rate-limit.ts`).

@@ -1,0 +1,53 @@
+# launchpad on one server with Docker. Guide: docs/deploy-vps.md. Deploy with ./deploy.sh, not `docker compose up`:
+# it runs the migrations first and starts the worker last.
+name: launchpad
+
+x-app: &app
+  image: ${IMAGE:?set IMAGE in .env}:${TAG:?run ./deploy.sh}
+  env_file: .env
+  restart: unless-stopped
+  # The app finishes its work within 25 s of SIGTERM; Docker's default is 10.
+  stop_grace_period: 30s
+  security_opt: ["no-new-privileges:true"]
+  # Docker keeps logs forever by default, until the disk is full.
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  server:
+    <<: *app
+    environment:
+      PORT: "3000"
+    ports:
+      # Localhost only: the reverse proxy on this server is the way in. Docker-published ports skip the firewall, so
+      # without 127.0.0.1 anyone could reach the app around the proxy.
+      - "127.0.0.1:${HOST_PORT:-3000}:3000"
+    # Ready, not just alive: `up --wait` in deploy.sh returns once the app reaches its database.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  worker:
+    <<: *app
+    command: ["node", "--enable-source-maps", "dist/worker.js"]
+    # The image's health check calls the server's port, which the worker doesn't have.
+    healthcheck:
+      disable: true
+
+  # Runs once per release, by deploy.sh. The profile keeps it out of `up`.
+  migrate:
+    <<: *app
+    profiles: [tools]
+    command: ["node", "dist/migrate.js"]
+    restart: "no"
+    healthcheck:
+      disable: true

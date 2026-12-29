@@ -5,8 +5,9 @@ with Zod-typed routes, Better Auth, a Postgres job queue and a worker. `apps/web
 TanStack Router and Query, Tailwind 4 and shadcn/ui. `packages/db` holds the Drizzle ORM schema and migrations
 (PostgreSQL 17); `packages/shared` holds the Zod API contract both apps import. Playwright e2e tests are in `e2e/`.
 Biome formats and lints. Read [docs/architecture.md](docs/architecture.md) for the layout and features,
-[docs/conventions.md](docs/conventions.md) for how code is written here, and [README.md](README.md) for setup,
-env vars and deploys. [REVIEW.md](REVIEW.md) is what review checks.
+[docs/conventions.md](docs/conventions.md) for how code is written here, and [README.md](README.md) for setup.
+Deploys: [docs/deploy-render.md](docs/deploy-render.md), [docs/deploy-vps.md](docs/deploy-vps.md); optional services:
+[docs/services.md](docs/services.md). [REVIEW.md](REVIEW.md) is what review checks.
 
 ## Checks
 Postgres must be running for unit tests, e2e and the dev server: `pnpm db:up` (Docker), then `pnpm db:migrate`.
